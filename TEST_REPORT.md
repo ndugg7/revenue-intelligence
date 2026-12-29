@@ -24,7 +24,7 @@ Executed via `app/validator.py` against deterministic `seed=202604`:
 
 ---
 
-## 2. Automated Backend Suite (`pytest`: `12 / 12 PASSED`)
+## 2. Automated Backend Suite (`pytest`: `13 / 13 PASSED`)
 
 Command: `pytest -v` in `backend/`
 
@@ -42,6 +42,7 @@ Command: `pytest -v` in `backend/`
 | `test_modules_and_security.py` | `test_revops_data_quality_and_controlled_correction` | **PASS** | Ownership conflict remediation + immutable audit log + ticket resolution lifecycle |
 | `test_modules_and_security.py` | `test_salesops_roster_lead_routing_and_headcount` | **PASS** | 54 active AEs, ramping tracker, misrouted lead fix + audit log |
 | `test_modules_and_security.py` | `test_copilot_rag_citations_abstention_and_prompt_injection` | **PASS** | Live SQL + RAG citations, `POL-DISC-002` lookup, out-of-domain `ABSTAINED`, prompt injection & bypass `BLOCKED_SECURITY` |
+| `test_modules_and_security.py` | `test_admin_reset_synthetic_snapshot_restore` | **PASS** | Low-memory WAL-checkpointed snapshot restore returns mutated `OPP-1042` cleanly to baseline `BLOCKED` |
 
 ---
 
@@ -55,8 +56,8 @@ Command: `pytest -v` in `backend/`
 - **Mobile (`390×844`) Verification**:
   - Verified single-column stacking, zero horizontal page overflow (`374.67px` body width; wide tables scroll inside dedicated `.table-wrap` containers), and responsive slide-out navigation drawer.
 - **UI & Resilience Fixes Applied**:
-  - Consolidated Deal Desk Validation Queue `Quote ARR` and `Discount` into a stacked `ARR / Disc` column with widened left column grid (`minmax(370px, 1.08fr)`) so `STATUS` badges never clip at `1440×900`.
-  - Added thread-locked `gc.collect()` around synthetic database resets (`POST /api/admin/reset-synthetic`) and graceful retry/error handling in `apiGet` and `DealOperations.tsx` for free-tier container resilience.
+  - Consolidated Deal Desk Validation Queue `Quote ARR` and `Discount` into a stacked `ARR / Disc` column with widened left column grid (`minmax(370px, 1.08fr)`) so `STATUS` badges never clip at `1440×900` (verified `+25.66px` clearance on live Render URL).
+  - Replaced full ORM re-seeding on `POST /api/admin/reset-synthetic` with a WAL-checkpointed golden SQLite snapshot copy (`baseline_seed_202604.db`), eliminating free-tier 512 MB OOM spikes during demo resets.
 
 ---
 

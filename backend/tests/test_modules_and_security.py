@@ -106,3 +106,22 @@ def test_copilot_rag_citations_abstention_and_prompt_injection(client, fresh_db)
         ra = client.post("/api/copilot/query", json={"question": attack})
         assert ra.status_code == 200
         assert ra.json()["status"] == "BLOCKED_SECURITY"
+
+
+def test_admin_reset_synthetic_snapshot_restore(client):
+    # Mutate OPP-1042 then reset via endpoint and verify immediate baseline restoration
+    client.post(
+        "/api/dealops/deals/OPP-1042/action",
+        json={"action": "sync_crm_arr", "actor": "QA", "notes": "Temporary mutation before reset"},
+    )
+    mid = client.get("/api/dealops/deals/OPP-1042").json()
+    assert mid["opportunity"]["acv_arr"] == 144000.0
+
+    reset = client.post("/api/admin/reset-synthetic")
+    assert reset.status_code == 200
+    assert reset.json()["status"] == "reset_complete"
+
+    after = client.get("/api/dealops/deals/OPP-1042").json()
+    assert after["opportunity"]["acv_arr"] == 162000.0
+    assert after["readiness"]["readiness_status"] == "BLOCKED"
+

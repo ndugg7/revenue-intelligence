@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 from pathlib import Path
+import shutil
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -12,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
 from app.data_gen import seed_database
-from app.db import SessionLocal
+from app.db import SessionLocal, engine
 from app.routes import router
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
@@ -29,6 +30,20 @@ def _resolve_static_dir() -> Path | None:
     return None
 
 
+def _ensure_baseline_snapshot() -> None:
+    db_file = Path(settings.database_path)
+    if not db_file.is_absolute():
+        db_file = (BACKEND_DIR / db_file).resolve()
+    snap_file = db_file.with_name(f"baseline_seed_{settings.dataset_seed}.db")
+    if db_file.exists() and not snap_file.exists():
+        from sqlalchemy import text
+        with engine.connect() as conn:
+            conn.execute(text("PRAGMA wal_checkpoint(TRUNCATE)"))
+            conn.commit()
+        engine.dispose()
+        shutil.copy2(db_file, snap_file)
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     if settings.auto_seed_on_startup:
@@ -37,6 +52,7 @@ async def lifespan(_app: FastAPI):
             seed_database(db, force=False)
         finally:
             db.close()
+        _ensure_baseline_snapshot()
     yield
 
 

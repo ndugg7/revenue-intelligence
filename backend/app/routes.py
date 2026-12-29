@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import gc
+from pathlib import Path
+import shutil
 import threading
 from typing import Any
 
@@ -11,9 +13,9 @@ from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from app.config import settings
+from app.config import BACKEND_DIR, settings
 from app.data_gen import seed_database
-from app.db import get_db
+from app.db import engine, get_db
 from app.knowledge.retriever import retriever
 from app.services.copilot import answer_copilot_query
 from app.services.dealops import apply_deal_action, get_deal_detail, list_deals_queue
@@ -445,8 +447,24 @@ _RESET_LOCK = threading.Lock()
 
 @router.post("/admin/reset-synthetic")
 def api_reset_synthetic(db: Session = Depends(get_db)) -> dict[str, Any]:
-    """Reset the synthetic database back to its deterministic baseline state for clean demos."""
+    """Reset the synthetic database back to its deterministic baseline via fast low-memory snapshot restore."""
     with _RESET_LOCK:
+        db_file = Path(settings.database_path)
+        if not db_file.is_absolute():
+            db_file = (BACKEND_DIR / db_file).resolve()
+        snap_file = db_file.with_name(f"baseline_seed_{settings.dataset_seed}.db")
+
+        if snap_file.exists():
+            db.close()
+            engine.dispose()
+            # Remove SQLite WAL/SHM sidecars so restored snapshot is clean
+            for suffix in ("-wal", "-shm"):
+                sidecar = Path(str(db_file) + suffix)
+                if sidecar.exists():
+                    sidecar.unlink()
+            shutil.copy2(snap_file, db_file)
+            return {"status": "reset_complete", "method": "snapshot_restore", "seed": settings.dataset_seed}
+
         counts = seed_database(db, force=True)
         gc.collect()
-    return {"status": "reset_complete", "seed": settings.dataset_seed, "counts": counts}
+        return {"status": "reset_complete", "method": "full_reseed", "seed": settings.dataset_seed, "counts": counts}

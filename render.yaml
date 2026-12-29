@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: revenue-intelligence
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DATASET_SEED
+        value: "202604"
+      - key: AUTO_SEED_ON_STARTUP
+        value: "true"
+      - key: LIVE_LLM_ENABLED
+        value: "false"

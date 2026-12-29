@@ -54,7 +54,9 @@ Command: `pytest -v` in `backend/`
   - Verified Scenarios 1, 2, 3, and 4 end-to-end, including interactive simulator slider recalculation, negative DealOps booking rejection (`HTTP 400`), full 5-gate remediation of `OPP-1042` to `BOOKED`, `Reset Synthetic DB`, Operations Copilot SQL + RAG citations + `ABSTAINED` + `BLOCKED_SECURITY`, and Methodology `11/11 PASSED`.
 - **Mobile (`390×844`) Verification**:
   - Verified single-column stacking, zero horizontal page overflow (`374.67px` body width; wide tables scroll inside dedicated `.table-wrap` containers), and responsive slide-out navigation drawer.
-- **UI Polish Fix Applied**: Added right padding (`12px`) to the scrollable Deal Desk Validation Queue container so vertical scrollbars do not touch the `STATUS` column pills.
+- **UI & Resilience Fixes Applied**:
+  - Consolidated Deal Desk Validation Queue `Quote ARR` and `Discount` into a stacked `ARR / Disc` column with widened left column grid (`minmax(370px, 1.08fr)`) so `STATUS` badges never clip at `1440×900`.
+  - Added thread-locked `gc.collect()` around synthetic database resets (`POST /api/admin/reset-synthetic`) and graceful retry/error handling in `apiGet` and `DealOperations.tsx` for free-tier container resilience.
 
 ---
 

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import gc
+import threading
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -438,8 +440,13 @@ def api_methodology(db: Session = Depends(get_db)) -> dict[str, Any]:
     }
 
 
+_RESET_LOCK = threading.Lock()
+
+
 @router.post("/admin/reset-synthetic")
 def api_reset_synthetic(db: Session = Depends(get_db)) -> dict[str, Any]:
     """Reset the synthetic database back to its deterministic baseline state for clean demos."""
-    counts = seed_database(db, force=True)
+    with _RESET_LOCK:
+        counts = seed_database(db, force=True)
+        gc.collect()
     return {"status": "reset_complete", "seed": settings.dataset_seed, "counts": counts}

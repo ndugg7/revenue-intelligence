@@ -22,13 +22,21 @@ export const DealOperations: React.FC<DealOperationsProps> = ({ initialOppCode =
   }, [initialOppCode]);
 
   const loadQueue = async () => {
-    const res = await apiGet<any>(`/api/dealops/deals?status=${statusFilter}`);
-    setQueue(res);
+    try {
+      const res = await apiGet<any>(`/api/dealops/deals?status=${statusFilter}`);
+      setQueue(res);
+    } catch (e: any) {
+      setActionErr(e.message);
+    }
   };
 
   const loadDetail = async (code: string) => {
-    const res = await apiGet<any>(`/api/dealops/deals/${code}`);
-    setDetail(res);
+    try {
+      const res = await apiGet<any>(`/api/dealops/deals/${code}`);
+      setDetail(res);
+    } catch (e: any) {
+      setActionErr(e.message);
+    }
   };
 
   useEffect(() => {
@@ -78,7 +86,7 @@ export const DealOperations: React.FC<DealOperationsProps> = ({ initialOppCode =
         <MetricCard label="Blocked / Escalated ARR" value={fmtCurrency(queue.summary.blocked_or_escalated_arr, true)} subtext="Revenue held pending Q2C remediation" />
       </div>
 
-      <div className="grid-2" style={{ gridTemplateColumns: "minmax(320px, 1fr) minmax(420px, 1.45fr)" }}>
+      <div className="grid-2" style={{ gridTemplateColumns: "minmax(370px, 1.08fr) minmax(440px, 1.45fr)" }}>
         {/* Left: Deal Desk Exception Queue */}
         <div className="panel">
           <div className="panel-header">
@@ -94,15 +102,14 @@ export const DealOperations: React.FC<DealOperationsProps> = ({ initialOppCode =
               <option value="BOOKED">Booked</option>
             </select>
           </div>
-          <div className="table-wrap" style={{ maxHeight: 620, overflowY: "auto", paddingRight: 12 }}>
-            <table className="data-table">
+          <div className="table-wrap" style={{ maxHeight: 620, overflowY: "auto", overflowX: "auto" }}>
+            <table className="data-table" style={{ fontSize: 12.2 }}>
               <thead>
                 <tr>
-                  <th>Deal / Account</th>
-                  <th className="num-col">Quote ARR</th>
-                  <th className="num-col">Disc</th>
-                  <th>Gates</th>
-                  <th>Status</th>
+                  <th style={{ padding: "7px 8px" }}>Deal / Account</th>
+                  <th className="num-col" style={{ padding: "7px 8px" }}>ARR / Disc</th>
+                  <th style={{ padding: "7px 6px" }}>Gates</th>
+                  <th style={{ padding: "7px 8px" }}>Status</th>
                 </tr>
               </thead>
               <tbody>
@@ -117,16 +124,18 @@ export const DealOperations: React.FC<DealOperationsProps> = ({ initialOppCode =
                       setActionErr(null);
                     }}
                   >
-                    <td>
+                    <td style={{ padding: "7px 8px" }}>
                       <div style={{ fontWeight: 600 }}>
                         <span className="mono">{d.opp_code}</span> {d.is_scenario_3_anchor && <span className="status-pill status-accent" style={{ marginLeft: 4 }}>Scenario 3</span>}
                       </div>
-                      <div style={{ fontSize: 12, color: "var(--charcoal-600)" }}>{d.account_name}</div>
+                      <div style={{ fontSize: 11.5, color: "var(--charcoal-600)" }}>{d.account_name}</div>
                     </td>
-                    <td className="num-col">{fmtCurrency(d.quote_net_arr)}</td>
-                    <td className="num-col">{fmtPct(d.discount_pct)}</td>
-                    <td className="mono">{d.passed_gates}/{d.total_gates}</td>
-                    <td><StatusBadge value={d.readiness_status} /></td>
+                    <td className="num-col" style={{ padding: "7px 8px" }}>
+                      <div>{fmtCurrency(d.quote_net_arr)}</div>
+                      <div style={{ fontSize: 11, color: "var(--charcoal-500)" }}>{fmtPct(d.discount_pct)} disc</div>
+                    </td>
+                    <td className="mono" style={{ padding: "7px 6px" }}>{d.passed_gates}/{d.total_gates}</td>
+                    <td style={{ padding: "7px 8px" }}><StatusBadge value={d.readiness_status} /></td>
                   </tr>
                 ))}
               </tbody>

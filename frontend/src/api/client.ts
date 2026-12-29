@@ -2,9 +2,13 @@
  * Typed API client for Revenue Intelligence backend (same-origin /api endpoints).
  */
 
-export async function apiGet<T>(path: string): Promise<T> {
+export async function apiGet<T>(path: string, retries = 1): Promise<T> {
   const res = await fetch(path, { headers: { Accept: "application/json" } });
   if (!res.ok) {
+    if ((res.status === 502 || res.status === 503) && retries > 0) {
+      await new Promise((r) => setTimeout(r, 1200));
+      return apiGet<T>(path, retries - 1);
+    }
     let msg = `Request failed (${res.status})`;
     try {
       const err = await res.json();
